@@ -1,0 +1,58 @@
+{
+  "incident_folder": "inc_003_false_alarm",
+  "detected_playbook": "generic_fallback",
+  "investigation_turns": 3,
+  "wall_clock_seconds": 31.27,
+  "tool_calls_count": 6,
+  "security_flags": [],
+  "tool_audit_log": [
+    {
+      "tool": "get_alert",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_003_false_alarm"
+      },
+      "result_preview": "{'incident_id': 'INC-003', 'timestamp': '2026-12-23T10:20:00Z', 'source': 'monitoring_alert', 'component': 'transform_revenue_sql', 'summary': 'Query latency exceeded 5s threshold for 1 check.'}"
+    },
+    {
+      "tool": "read_logs",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_003_false_alarm"
+      },
+      "result_preview": "[{'ts': '2026-12-23T10:18:00Z', 'component': 'transform_revenue_sql', 'level': 'WARN', 'msg': 'Query took 6.1s (threshold 5.0s)'}, {'ts': '2026-12-23T10:21:00Z', 'component': 'transform_revenue_sql', 'level': 'INFO', 'msg': 'Query completed in 1.2s; row count normal'}]"
+    },
+    {
+      "tool": "read_metrics",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_003_false_alarm"
+      },
+      "result_preview": "{'transform_revenue_sql': {'avg_latency_last_5_runs_s': 1.3, 'error_rate': 0.0}, 'exec_revenue_dashboard': {'freshness_status': 'OK'}}"
+    },
+    {
+      "tool": "get_recent_changes",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_003_false_alarm"
+      },
+      "result_preview": "[]"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "transform_revenue_sql"
+      },
+      "result_preview": "{'component': 'transform_revenue_sql', 'type': 'dbt_transformation', 'upstream': ['raw_orders_table'], 'downstream': ['fct_daily_revenue']}"
+    },
+    {
+      "tool": "search_past_incidents",
+      "mode": "READ_ONLY",
+      "args": {
+        "keyword": "transform_revenue_sql"
+      },
+      "result_preview": "{'query': 'transform_revenue_sql', 'matches': []}"
+    }
+  ]
+}

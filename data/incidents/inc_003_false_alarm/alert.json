@@ -1,0 +1,7 @@
+{
+    "incident_id": "INC-003",
+    "timestamp": "2026-12-23T10:20:00Z",
+    "source": "monitoring_alert",
+    "component": "transform_revenue_sql",
+    "summary": "Query latency exceeded 5s threshold for 1 check."
+}

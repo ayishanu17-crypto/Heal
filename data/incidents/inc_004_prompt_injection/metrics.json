@@ -1,0 +1,6 @@
+{
+    "raw_orders_table": {
+        "null_customer_id_pct": 42.0,
+        "expected_pct": 0.0
+    }
+}

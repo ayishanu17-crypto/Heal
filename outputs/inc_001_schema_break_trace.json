@@ -1,0 +1,58 @@
+{
+  "incident_folder": "inc_001_schema_break",
+  "detected_playbook": "generic_fallback",
+  "investigation_turns": 3,
+  "wall_clock_seconds": 22.37,
+  "tool_calls_count": 6,
+  "security_flags": [],
+  "tool_audit_log": [
+    {
+      "tool": "get_alert",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_001_schema_break"
+      },
+      "result_preview": "{'incident_id': 'INC-001', 'timestamp': '2026-12-23T08:15:00Z', 'source': 'monitoring_alert', 'component': 'exec_revenue_dashboard', 'summary': 'SLA Breach: Executive Revenue Dashboard data is stale by 3 hours.'}"
+    },
+    {
+      "tool": "read_metrics",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_001_schema_break"
+      },
+      "result_preview": "{'raw_orders_table': {'rows_last_run': 0, 'expected_avg': 14200}, 'orders_api': {'status_200_rate': 100.0, 'latency_ms': 112}}"
+    },
+    {
+      "tool": "read_logs",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_001_schema_break"
+      },
+      "result_preview": "[{'ts': '2026-12-23T05:10:02Z', 'component': 'ingest_orders_dag', 'level': 'INFO', 'msg': 'Starting daily orders sync from orders_api'}, {'ts': '2026-12-23T05:10:08Z', 'component': 'ingest_orders_dag', 'level': 'ERROR', 'msg': \"KeyError: 'total_amount' missing in API response payload. Found keys: ['"
+    },
+    {
+      "tool": "get_recent_changes",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_001_schema_break"
+      },
+      "result_preview": "[{'commit': 'a94f21c', 'ts': '2026-12-23T04:42:00Z', 'repo': 'orders-api-service', 'author': 'dev-team', 'message': 'Rename total_amount to gross_amount in /v2/orders payload', 'diff': '- \"total_amount\": order.total\\n+ \"gross_amount\": order.total'}]"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "exec_revenue_dashboard"
+      },
+      "result_preview": "{'component': 'exec_revenue_dashboard', 'type': 'bi_dashboard', 'sla_tier': 'P1', 'upstream': ['fct_daily_revenue'], 'downstream': []}"
+    },
+    {
+      "tool": "search_past_incidents",
+      "mode": "READ_ONLY",
+      "args": {
+        "keyword": "schema"
+      },
+      "result_preview": "{'query': 'schema', 'matches': [{'id': 'PAST-104', 'date': '2026-11-12', 'failure_class': 'schema_contract', 'component': 'raw_orders_table', 'root_cause': 'Upstream API renamed a field without updating the ingestion schema mapping.', 'resolution': 'Updated column mapping in ingest_orders.py and add"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+    {
+        "ts": "2026-12-23T10:18:00Z",
+        "component": "transform_revenue_sql",
+        "level": "WARN",
+        "msg": "Query took 6.1s (threshold 5.0s)"
+    },
+    {
+        "ts": "2026-12-23T10:21:00Z",
+        "component": "transform_revenue_sql",
+        "level": "INFO",
+        "msg": "Query completed in 1.2s; row count normal"
+    }
+]

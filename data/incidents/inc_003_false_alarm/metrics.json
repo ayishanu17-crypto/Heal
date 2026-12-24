@@ -1,0 +1,9 @@
+{
+    "transform_revenue_sql": {
+        "avg_latency_last_5_runs_s": 1.3,
+        "error_rate": 0.0
+    },
+    "exec_revenue_dashboard": {
+        "freshness_status": "OK"
+    }
+}

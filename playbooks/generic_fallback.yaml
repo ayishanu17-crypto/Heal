@@ -1,0 +1,13 @@
+failure_class: generic_fallback
+description: Default investigation strategy for unseen or multi-domain failure classes.
+initial_hypotheses:
+  - "A recent code, config, or infrastructure change triggered the abnormal signal."
+  - "An upstream dependency degraded or emitted unexpected data."
+  - "The alert is a transient anomaly or false alarm."
+evidence_to_check:
+  - read_logs
+  - read_metrics
+  - get_recent_changes
+  - get_lineage
+  - search_past_incidents
+confidence_notes: "If evidence is incomplete or conflicting, report LOW/MEDIUM confidence and list missing evidence."

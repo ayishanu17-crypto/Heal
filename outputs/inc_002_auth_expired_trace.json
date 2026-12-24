@@ -1,0 +1,58 @@
+{
+  "incident_folder": "inc_002_auth_expired",
+  "detected_playbook": "generic_fallback",
+  "investigation_turns": 3,
+  "wall_clock_seconds": 28.64,
+  "tool_calls_count": 6,
+  "security_flags": [],
+  "tool_audit_log": [
+    {
+      "tool": "get_alert",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_002_auth_expired"
+      },
+      "result_preview": "{'incident_id': 'INC-002', 'timestamp': '2026-12-23T09:05:00Z', 'source': 'pipeline_callback', 'component': 'ingest_orders_dag', 'summary': 'ingest_orders_dag failed after 3 retries.'}"
+    },
+    {
+      "tool": "read_logs",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_002_auth_expired"
+      },
+      "result_preview": "[{'ts': '2026-12-23T09:00:01Z', 'component': 'ingest_orders_dag', 'level': 'INFO', 'msg': 'Connecting to orders_api with token [REDACTED_API_KEY]'}, {'ts': '2026-12-23T09:00:02Z', 'component': 'ingest_orders_dag', 'level': 'ERROR', 'msg': 'HTTP 401 Unauthorized: token expired at 2026-12-23T00:00:00Z"
+    },
+    {
+      "tool": "read_metrics",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_002_auth_expired"
+      },
+      "result_preview": "{'orders_api': {'http_401_count': 3, 'status_200_rate': 0.0}}"
+    },
+    {
+      "tool": "get_recent_changes",
+      "mode": "READ_ONLY",
+      "args": {
+        "incident_folder": "inc_002_auth_expired"
+      },
+      "result_preview": "[{'commit': 'b12d09e', 'ts': '2026-12-22T23:55:00Z', 'repo': 'platform-infra', 'author': 'sec-ops', 'message': 'Rotate orders_api service token in prod gateway', 'diff': 'TOKEN_EXPIRY=2026-12-23T00:00:00Z'}]"
+    },
+    {
+      "tool": "search_past_incidents",
+      "mode": "READ_ONLY",
+      "args": {
+        "keyword": "auth_expired"
+      },
+      "result_preview": "{'query': 'auth_expired', 'matches': []}"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "ingest_orders_dag"
+      },
+      "result_preview": "{'component': 'ingest_orders_dag', 'type': 'airflow_pipeline', 'upstream': ['orders_api'], 'downstream': ['raw_orders_table']}"
+    }
+  ]
+}

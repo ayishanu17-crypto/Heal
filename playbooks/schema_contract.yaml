@@ -1,0 +1,12 @@
+failure_class: schema_contract
+description: Upstream schema drift, renamed/dropped columns, or broken data contracts.
+initial_hypotheses:
+  - "An upstream API or producer renamed, removed, or changed the type of a required field."
+  - "A downstream ingestion script expects an outdated schema mapping."
+  - "A recent deployment altered payload serialization."
+evidence_to_check:
+  - read_logs
+  - get_recent_changes
+  - get_lineage
+  - search_past_incidents
+confidence_notes: "High confidence requires matching log error + upstream change/commit or contract diff."

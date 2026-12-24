@@ -1,0 +1,10 @@
+{
+    "raw_orders_table": {
+        "rows_last_run": 0,
+        "expected_avg": 14200
+    },
+    "orders_api": {
+        "status_200_rate": 100.0,
+        "latency_ms": 112
+    }
+}

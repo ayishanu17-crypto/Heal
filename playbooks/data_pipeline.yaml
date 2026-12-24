@@ -1,0 +1,12 @@
+failure_class: data_pipeline
+description: DAG/pipeline failures, stalled jobs, empty loads, or orchestration timeouts.
+initial_hypotheses:
+  - "Upstream dependency failed or produced zero rows."
+  - "Pipeline task hit a resource, timeout, or runtime code error."
+  - "Transient infrastructure glitch caused a temporary alert."
+evidence_to_check:
+  - read_logs
+  - read_metrics
+  - get_lineage
+  - get_recent_changes
+confidence_notes: "Check metrics across multiple runs to distinguish transient spikes from persistent failures."

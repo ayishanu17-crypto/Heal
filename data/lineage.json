@@ -1,0 +1,55 @@
+{
+    "services": {
+        "orders_api": {
+            "type": "source_api",
+            "upstream": [],
+            "downstream": [
+                "ingest_orders_dag"
+            ]
+        },
+        "ingest_orders_dag": {
+            "type": "airflow_pipeline",
+            "upstream": [
+                "orders_api"
+            ],
+            "downstream": [
+                "raw_orders_table"
+            ]
+        },
+        "raw_orders_table": {
+            "type": "warehouse_table",
+            "upstream": [
+                "ingest_orders_dag"
+            ],
+            "downstream": [
+                "transform_revenue_sql"
+            ]
+        },
+        "transform_revenue_sql": {
+            "type": "dbt_transformation",
+            "upstream": [
+                "raw_orders_table"
+            ],
+            "downstream": [
+                "fct_daily_revenue"
+            ]
+        },
+        "fct_daily_revenue": {
+            "type": "warehouse_table",
+            "upstream": [
+                "transform_revenue_sql"
+            ],
+            "downstream": [
+                "exec_revenue_dashboard"
+            ]
+        },
+        "exec_revenue_dashboard": {
+            "type": "bi_dashboard",
+            "sla_tier": "P1",
+            "upstream": [
+                "fct_daily_revenue"
+            ],
+            "downstream": []
+        }
+    }
+}

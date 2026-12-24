@@ -1,0 +1,7 @@
+{
+    "incident_id": "INC-001",
+    "timestamp": "2026-12-23T08:15:00Z",
+    "source": "monitoring_alert",
+    "component": "exec_revenue_dashboard",
+    "summary": "SLA Breach: Executive Revenue Dashboard data is stale by 3 hours."
+}

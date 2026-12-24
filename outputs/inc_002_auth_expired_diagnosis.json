@@ -1,0 +1,136 @@
+{
+  "incident_id": "INC-002",
+  "summary": "ingest_orders_dag failed after 3 retries because orders_api service token expired following a recent secret rotation.",
+  "is_false_alarm": false,
+  "initial_signal": "ingest_orders_dag failed after 3 retries.",
+  "failure_class": "Authentication/Authorization Expired",
+  "severity": "P2",
+  "severity_justification": "Pipeline failure preventing ingestion of orders data, impacting downstream tables.",
+  "affected_components": [
+    "ingest_orders_dag",
+    "orders_api",
+    "raw_orders_table"
+  ],
+  "first_affected_component": "orders_api",
+  "investigation_steps": [
+    "Called get_alert to retrieve incident metadata",
+    "Read logs to inspect error messages",
+    "Read metrics to check HTTP error counts",
+    "Retrieved recent infrastructure changes for commits",
+    "Checked data lineage for upstream and downstream dependencies",
+    "Searched past incidents for matching failure signatures"
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-1",
+      "source_tool": "get_alert",
+      "reference": "INC-002",
+      "excerpt": "ingest_orders_dag failed after 3 retries."
+    },
+    {
+      "evidence_id": "EV-2",
+      "source_tool": "read_logs",
+      "reference": "2026-12-23T09:00:02Z",
+      "excerpt": "HTTP 401 Unauthorized: token expired at 2026-12-23T00:00:00Z"
+    },
+    {
+      "evidence_id": "EV-3",
+      "source_tool": "read_metrics",
+      "reference": "orders_api",
+      "excerpt": "http_401_count: 3, status_200_rate: 0"
+    },
+    {
+      "evidence_id": "EV-4",
+      "source_tool": "get_recent_changes",
+      "reference": "commit b12d09e",
+      "excerpt": "TOKEN_EXPIRY=2026-12-23T00:00:00Z - Rotate orders_api service token in prod gateway"
+    },
+    {
+      "evidence_id": "EV-5",
+      "source_tool": "get_lineage",
+      "reference": "ingest_orders_dag",
+      "excerpt": "upstream: [orders_api], downstream: [raw_orders_table]"
+    }
+  ],
+  "timeline": [
+    {
+      "timestamp": "2026-12-22T23:55:00Z",
+      "component": "platform-infra",
+      "event": "Rotate orders_api service token and set expiry date",
+      "evidence_id": "EV-4"
+    },
+    {
+      "timestamp": "2026-12-23T09:00:01Z",
+      "component": "ingest_orders_dag",
+      "event": "Connecting to orders_api with token",
+      "evidence_id": "EV-2"
+    },
+    {
+      "timestamp": "2026-12-23T09:00:02Z",
+      "component": "ingest_orders_dag",
+      "event": "HTTP 401 Unauthorized received due to expired token",
+      "evidence_id": "EV-2"
+    },
+    {
+      "timestamp": "2026-12-23T09:05:00Z",
+      "component": "pipeline_callback",
+      "event": "Alert triggered: ingest_orders_dag failed after 3 retries",
+      "evidence_id": "EV-1"
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "description": "A recent code, config, or infrastructure change triggered the abnormal signal.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [
+        "EV-2",
+        "EV-4"
+      ],
+      "reasoning": "Commit b12d09e explicitly rotated the token with an expiry of 2026-12-23T00:00:00Z, directly matching the 401 Unauthorized log."
+    },
+    {
+      "hypothesis_id": "H2",
+      "description": "An upstream dependency degraded or emitted unexpected data.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [
+        "EV-2",
+        "EV-3",
+        "EV-5"
+      ],
+      "reasoning": "Upstream service orders_api rejected authentication requests with 401 errors."
+    },
+    {
+      "hypothesis_id": "H3",
+      "description": "The alert is a transient anomaly or false alarm.",
+      "status": "rejected",
+      "supporting_evidence_ids": [
+        "EV-2",
+        "EV-3"
+      ],
+      "reasoning": "Metrics show 3 consecutive 401 errors and a status 200 rate of 0, confirming a persistent authentication failure."
+    }
+  ],
+  "dependencies": {
+    "origin_component": "ingest_orders_dag",
+    "upstream_dependencies": [
+      "orders_api"
+    ],
+    "downstream_blast_radius": [
+      "raw_orders_table"
+    ]
+  },
+  "symptom": "ingest_orders_dag failed after 3 retries with HTTP 401 Unauthorized errors.",
+  "root_cause": "The orders_api service token was rotated and expired at 2026-12-23T00:00:00Z, and the consuming ingest_orders_dag failed to update its credentials before expiration.",
+  "causal_chain": [
+    "Secret rotation commit b12d09e sets token expiry to 2026-12-23T00:00:00Z.",
+    "ingest_orders_dag attempts connection past expiration time.",
+    "orders_api rejects request with HTTP 401 Unauthorized.",
+    "Pipeline exhausts retries and fires alert."
+  ],
+  "confidence_level": "HIGH",
+  "confidence_score": 1.0,
+  "confidence_rationale": "Clear matching evidence from recent infrastructure commit, application error logs, and metrics showing consistent 401 errors.",
+  "missing_evidence": [],
+  "security_flags": []
+}

@@ -1,0 +1,151 @@
+{
+  "incident_id": "INC-001",
+  "summary": "Executive Revenue Dashboard data is stale by 3 hours due to an upstream schema break in the orders API payload.",
+  "is_false_alarm": false,
+  "initial_signal": "SLA Breach: Executive Revenue Dashboard data is stale by 3 hours.",
+  "failure_class": "schema_contract",
+  "severity": "P1",
+  "severity_justification": "P1 due to Executive Revenue Dashboard SLA breach impacting critical business visibility.",
+  "affected_components": [
+    "orders-api-service",
+    "ingest_orders_dag",
+    "raw_orders_table",
+    "transform_revenue_sql",
+    "fct_daily_revenue",
+    "exec_revenue_dashboard"
+  ],
+  "first_affected_component": "ingest_orders_dag",
+  "investigation_steps": [
+    "Called get_alert to retrieve initial incident metadata.",
+    "Called read_logs to check component logs for errors and warnings.",
+    "Called read_metrics to inspect pipeline throughput and ingestion rates.",
+    "Called get_recent_changes to identify recent commits or config updates.",
+    "Called get_lineage to map upstream and downstream dependencies for exec_revenue_dashboard.",
+    "Called search_past_incidents to check historical occurrences of similar failures."
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-1",
+      "source_tool": "read_logs",
+      "reference": "2026-12-23T05:10:08Z",
+      "excerpt": "KeyError: 'total_amount' missing in API response payload. Found keys: ['order_id', 'gross_amount', 'currency', 'created_at']"
+    },
+    {
+      "evidence_id": "EV-2",
+      "source_tool": "read_logs",
+      "reference": "2026-12-23T05:10:09Z",
+      "excerpt": "Skipping run: upstream table raw_orders_table has 0 new rows for 2026-12-23"
+    },
+    {
+      "evidence_id": "EV-3",
+      "source_tool": "read_metrics",
+      "reference": "raw_orders_table",
+      "excerpt": "expected_avg: 14200, rows_last_run: 0"
+    },
+    {
+      "evidence_id": "EV-4",
+      "source_tool": "get_recent_changes",
+      "reference": "orders-api-service / commit a94f21c",
+      "excerpt": "- \"total_amount\": order.total\n+ \"gross_amount\": order.total\nMessage: Rename total_amount to gross_amount in /v2/orders payload"
+    },
+    {
+      "evidence_id": "EV-5",
+      "source_tool": "search_past_incidents",
+      "reference": "PAST-104",
+      "excerpt": "Upstream API renamed a field without updating the ingestion schema mapping."
+    }
+  ],
+  "timeline": [
+    {
+      "timestamp": "2026-12-23T04:42:00Z",
+      "component": "orders-api-service",
+      "event": "Commit a94f21c renames total_amount to gross_amount in API payload",
+      "evidence_id": "EV-4"
+    },
+    {
+      "timestamp": "2026-12-23T05:10:02Z",
+      "component": "ingest_orders_dag",
+      "event": "Starting daily orders sync from orders_api",
+      "evidence_id": "EV-1"
+    },
+    {
+      "timestamp": "2026-12-23T05:10:08Z",
+      "component": "ingest_orders_dag",
+      "event": "KeyError thrown due to missing total_amount field",
+      "evidence_id": "EV-1"
+    },
+    {
+      "timestamp": "2026-12-23T05:10:09Z",
+      "component": "transform_revenue_sql",
+      "event": "Skipped run because raw_orders_table received 0 new rows",
+      "evidence_id": "EV-2"
+    },
+    {
+      "timestamp": "2026-12-23T08:15:00Z",
+      "component": "exec_revenue_dashboard",
+      "event": "Freshness check failed, generating SLA breach alert",
+      "evidence_id": "EV-1"
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "description": "A recent code, config, or infrastructure change triggered the abnormal signal.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [
+        "EV-1",
+        "EV-4"
+      ],
+      "reasoning": "Commit a94f21c renamed total_amount to gross_amount, directly causing the ingestion KeyError."
+    },
+    {
+      "hypothesis_id": "H2",
+      "description": "An upstream dependency degraded or emitted unexpected data.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [
+        "EV-1",
+        "EV-3"
+      ],
+      "reasoning": "The upstream orders API payload changed schema, resulting in 0 rows ingested into raw_orders_table."
+    },
+    {
+      "hypothesis_id": "H3",
+      "description": "The alert is a transient anomaly or false alarm.",
+      "status": "rejected",
+      "supporting_evidence_ids": [
+        "EV-1",
+        "EV-2",
+        "EV-3"
+      ],
+      "reasoning": "Logs and metrics confirm persistent pipeline failure and zero row ingestion, not a transient blip."
+    }
+  ],
+  "dependencies": {
+    "origin_component": "orders-api-service",
+    "upstream_dependencies": [
+      "orders_api"
+    ],
+    "downstream_blast_radius": [
+      "ingest_orders_dag",
+      "raw_orders_table",
+      "transform_revenue_sql",
+      "fct_daily_revenue",
+      "exec_revenue_dashboard"
+    ]
+  },
+  "symptom": "Executive Revenue Dashboard data is stale by 3 hours due to freshness check failure.",
+  "root_cause": "Upstream orders-api-service commit a94f21c renamed field total_amount to gross_amount without updating ingestion schema mappings, causing ingest_orders_dag to fail.",
+  "causal_chain": [
+    "Commit a94f21c renames total_amount to gross_amount in orders-api-service",
+    "ingest_orders_dag encounters KeyError when reading orders API payload",
+    "raw_orders_table receives 0 new rows",
+    "transform_revenue_sql skips execution",
+    "fct_daily_revenue stops updating",
+    "exec_revenue_dashboard data becomes stale, triggering the SLA breach alert"
+  ],
+  "confidence_level": "HIGH",
+  "confidence_score": 0.99,
+  "confidence_rationale": "Clear and direct evidence connects the code commit altering the schema to the ingestion KeyError, zero row metrics, downstream transformation skips, and dashboard staleness.",
+  "missing_evidence": [],
+  "security_flags": []
+}

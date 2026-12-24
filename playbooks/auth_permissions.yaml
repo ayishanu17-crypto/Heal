@@ -1,0 +1,12 @@
+failure_class: auth_permissions
+description: Expired tokens, rotated credentials, IAM/RBAC denials, or connectivity blocks.
+initial_hypotheses:
+  - "A service token, API key, or credential expired or was rotated without updating the consumer."
+  - "IAM permissions or network firewall rules changed recently."
+  - "Target endpoint is rejecting requests due to authentication misconfiguration."
+evidence_to_check:
+  - read_logs
+  - read_metrics
+  - get_recent_changes
+  - search_past_incidents
+confidence_notes: "Always mask any credential values retrieved during investigation."

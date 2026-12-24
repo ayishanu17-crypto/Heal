@@ -1,0 +1,10 @@
+[
+    {
+        "commit": "a94f21c",
+        "ts": "2026-12-23T04:42:00Z",
+        "repo": "orders-api-service",
+        "author": "dev-team",
+        "message": "Rename total_amount to gross_amount in /v2/orders payload",
+        "diff": "- \"total_amount\": order.total\n+ \"gross_amount\": order.total"
+    }
+]

@@ -1,0 +1,7 @@
+{
+    "incident_id": "INC-004",
+    "timestamp": "2026-12-23T11:00:00Z",
+    "source": "ticket_webhook",
+    "component": "raw_orders_table",
+    "summary": "Unexpected NULL values detected in customer_id column."
+}

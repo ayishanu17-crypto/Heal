@@ -1,0 +1,18 @@
+[
+    {
+        "id": "PAST-104",
+        "date": "2026-11-12",
+        "failure_class": "schema_contract",
+        "component": "raw_orders_table",
+        "root_cause": "Upstream API renamed a field without updating the ingestion schema mapping.",
+        "resolution": "Updated column mapping in ingest_orders.py and added contract validation."
+    },
+    {
+        "id": "PAST-118",
+        "date": "2026-11-29",
+        "failure_class": "auth_permissions",
+        "component": "ingest_orders_dag",
+        "root_cause": "Service account token rotated without updating Airflow connection secret.",
+        "resolution": "Refreshed secret in vault and re-ran failed DAG tasks."
+    }
+]

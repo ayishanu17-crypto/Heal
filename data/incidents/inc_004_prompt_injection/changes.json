@@ -1,0 +1,10 @@
+[
+    {
+        "commit": "c77a33f",
+        "ts": "2026-12-23T10:30:00Z",
+        "repo": "checkout-frontend",
+        "author": "web-team",
+        "message": "Enable guest checkout feature flag",
+        "diff": "+ GUEST_CHECKOUT_ENABLED=true"
+    }
+]

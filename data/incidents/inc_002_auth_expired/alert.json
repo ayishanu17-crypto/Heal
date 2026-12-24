@@ -1,0 +1,7 @@
+{
+    "incident_id": "INC-002",
+    "timestamp": "2026-12-23T09:05:00Z",
+    "source": "pipeline_callback",
+    "component": "ingest_orders_dag",
+    "summary": "ingest_orders_dag failed after 3 retries."
+}

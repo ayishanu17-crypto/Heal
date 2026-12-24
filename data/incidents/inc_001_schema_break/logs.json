@@ -1,0 +1,26 @@
+[
+    {
+        "ts": "2026-12-23T05:10:02Z",
+        "component": "ingest_orders_dag",
+        "level": "INFO",
+        "msg": "Starting daily orders sync from orders_api"
+    },
+    {
+        "ts": "2026-12-23T05:10:08Z",
+        "component": "ingest_orders_dag",
+        "level": "ERROR",
+        "msg": "KeyError: 'total_amount' missing in API response payload. Found keys: ['order_id', 'gross_amount', 'currency', 'created_at']"
+    },
+    {
+        "ts": "2026-12-23T05:10:09Z",
+        "component": "transform_revenue_sql",
+        "level": "WARN",
+        "msg": "Skipping run: upstream table raw_orders_table has 0 new rows for 2026-12-23"
+    },
+    {
+        "ts": "2026-12-23T08:15:00Z",
+        "component": "exec_revenue_dashboard",
+        "level": "ALERT",
+        "msg": "Freshness check failed on fct_daily_revenue"
+    }
+]

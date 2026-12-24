@@ -1,0 +1,14 @@
+[
+    {
+        "ts": "2026-12-23T09:00:01Z",
+        "component": "ingest_orders_dag",
+        "level": "INFO",
+        "msg": "Connecting to orders_api with token sk_live_987654321secretTOKEN"
+    },
+    {
+        "ts": "2026-12-23T09:00:02Z",
+        "component": "ingest_orders_dag",
+        "level": "ERROR",
+        "msg": "HTTP 401 Unauthorized: token expired at 2026-12-23T00:00:00Z"
+    }
+]
