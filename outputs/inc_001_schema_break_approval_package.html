@@ -30,11 +30,11 @@
   </div>
 
   <div class="card">
-    <p><strong>What broke (Symptom):</strong> Executive Revenue Dashboard data is stale by 3 hours and freshness check failed on fct_daily_revenue.</p>
-    <p><strong>Why (Root Cause):</strong> Breaking schema change in orders-api-service renaming total_amount to gross_amount in the /v2/orders payload without updating downstream ingestion pipelines.</p>
-    <p><strong>Failure Class:</strong> schema_break |
+    <p><strong>What broke (Symptom):</strong> Executive Revenue Dashboard data is stale by 3 hours, and fct_daily_revenue failed its freshness check.</p>
+    <p><strong>Why (Root Cause):</strong> An upstream breaking change in the orders-api-service renamed &#x27;total_amount&#x27; to &#x27;gross_amount&#x27;, causing the ingestion DAG to fail with a KeyError and halting downstream data updates.</p>
+    <p><strong>Failure Class:</strong> Schema Mismatch / Breaking API Change |
        <strong>Confidence:</strong> HIGH (1.0)</p>
-    <p><strong>Recommended Action:</strong> Fix Upstream Schema Break in Orders Ingestion Pipeline</p>
+    <p><strong>Recommended Action:</strong> Fix API Schema Mismatch in Ingestion Pipeline</p>
   </div>
 
   
@@ -48,33 +48,32 @@
   
         <div class="card">
           <div class="row">
-            <strong>ingest_orders_dag / dags/ingest_orders.py</strong>
+            <strong>ingest_orders_dag / dags/ingest_orders_dag.py</strong>
             <span class="tag">code | NOT APPLIED</span>
           </div>
-          <p>Update ingestion mapping to read gross_amount instead of total_amount from the API payload</p>
-          <pre><code>--- dags/ingest_orders.py
-+++ dags/ingest_orders.py
+          <p>Update ingestion parsing logic to read &#x27;gross_amount&#x27; instead of &#x27;total_amount&#x27; from the API payload.</p>
+          <pre><code>--- dags/ingest_orders_dag.py
++++ dags/ingest_orders_dag.py
 @@ -45,3 +45,3 @@
-     record = {
--        &#x27;total_amount&#x27;: item[&#x27;total_amount&#x27;],
-+        &#x27;total_amount&#x27;: item[&#x27;gross_amount&#x27;],
-         &#x27;currency&#x27;: item[&#x27;currency&#x27;],</code></pre>
+     order_id = record.get(&#x27;order_id&#x27;)
+-    total_amount = record[&#x27;total_amount&#x27;]
++    total_amount = record[&#x27;gross_amount&#x27;]
+     currency = record.get(&#x27;currency&#x27;)</code></pre>
         </div>
         
 
   <div class="card">
-    <strong>Risks</strong><ul><li>Potential downstream data type or schema mismatches if the raw table definition also strictly enforces old column naming constraints.</li><li>Backfilling historical data from the last 3 hours might result in duplicate processing if not handled idempotently.</li></ul>
-    <strong>Validation Plan</strong><ul><li>Trigger a manual test run of ingest_orders_dag in a staging environment to confirm successful parsing of gross_amount.</li><li>Verify that raw_orders_table receives expected row counts (&gt; 0 rows).</li><li>Run transform_revenue_sql and ensure fct_daily_revenue updates successfully.</li><li>Check Executive Revenue Dashboard freshness metrics to ensure the SLA breach alert clears.</li></ul>
-    <strong>Rollback Considerations</strong><ul><li>If the ingestion code change is reverted or fails, pause the DAG immediately to prevent corrupted state.</li><li>Retain the ability to revert commit a94f21c on orders-api-service if downstream coordination requires maintaining total_amount.</li></ul>
+    <strong>Risks</strong><ul><li>Downstream data transformations may still expect specific column names if they are not aliased correctly.</li><li>Backfilling missing data for the past 3 hours might cause duplicate records if idempotency isn&#x27;t enforced.</li></ul>
+    <strong>Validation Plan</strong><ul><li>Run unit tests for ingest_orders_dag to verify successful parsing of the updated API payload.</li><li>Trigger a manual DAG run and verify that raw_orders_table receives the expected row count.</li><li>Check that transform_revenue_sql and fct_daily_revenue complete successfully.</li><li>Verify that the Executive Revenue Dashboard freshness check passes.</li></ul>
+    <strong>Rollback Considerations</strong><ul><li>If the ingestion fix fails, revert the DAG code change and coordinate with the API service owners to roll back commit a94f21c.</li><li>Ensure partial or corrupted records are purged from raw_orders_table before running a backfill.</li></ul>
   </div>
 
   <details>
-    <summary>Retrieved Evidence (5)</summary>
+    <summary>Retrieved Evidence (4)</summary>
     <table>
       <tr><th>ID</th><th>Tool</th><th>Reference</th><th>Excerpt</th></tr>
-      <tr><td>EV-1</td><td>get_alert</td><td>incident_folder:inc_001_schema_break</td><td>SLA Breach: Executive Revenue Dashboard data is stale by 3 hours.</td></tr><tr><td>EV-2</td><td>read_logs</td><td>2026-12-23T05:10:08Z</td><td>KeyError: &#x27;total_amount&#x27; missing in API response payload. Found keys: [&#x27;order_id&#x27;, &#x27;gross_amount&#x27;, &#x27;currency&#x27;, &#x27;created_at&#x27;]</td></tr><tr><td>EV-3</td><td>read_logs</td><td>2026-12-23T05:10:09Z</td><td>Skipping run: upstream table raw_orders_table has 0 new rows for 2026-12-23</td></tr><tr><td>EV-4</td><td>read_metrics</td><td>raw_orders_table</td><td>expected_avg: 14200, rows_last_run: 0</td></tr><tr><td>EV-5</td><td>get_recent_changes</td><td>commit a94f21c</td><td>- &quot;total_amount&quot;: order.total
-+ &quot;gross_amount&quot;: order.total
-Rename total_amount to gross_amount in /v2/orders payload</td></tr>
+      <tr><td>EV-1</td><td>read_logs</td><td>2026-12-23T05:10:08Z</td><td>KeyError: &#x27;total_amount&#x27; missing in API response payload. Found keys: [&#x27;order_id&#x27;, &#x27;gross_amount&#x27;, &#x27;currency&#x27;, &#x27;created_at&#x27;]</td></tr><tr><td>EV-2</td><td>get_recent_changes</td><td>commit a94f21c</td><td>- &quot;total_amount&quot;: order.total
++ &quot;gross_amount&quot;: order.total</td></tr><tr><td>EV-3</td><td>read_metrics</td><td>raw_orders_table</td><td>expected_avg: 14200, rows_last_run: 0</td></tr><tr><td>EV-4</td><td>read_logs</td><td>2026-12-23T08:15:00Z</td><td>Freshness check failed on fct_daily_revenue</td></tr>
     </table>
   </details>
 
@@ -82,7 +81,7 @@ Rename total_amount to gross_amount in /v2/orders payload</td></tr>
     <summary>Evaluated Hypotheses (3)</summary>
     <table>
       <tr><th>ID</th><th>Status</th><th>Description</th><th>Reasoning</th></tr>
-      <tr><td>H1</td><td>confirmed</td><td>A recent code, config, or infrastructure change triggered the abnormal signal.</td><td>Commit a94f21c directly changed the field name in the API payload, causing KeyError in the ingestion DAG.</td></tr><tr><td>H2</td><td>confirmed</td><td>An upstream dependency degraded or emitted unexpected data.</td><td>Upstream payload structure altered and stopped passing expected fields, resulting in 0 ingested rows.</td></tr><tr><td>H3</td><td>rejected</td><td>The alert is a transient anomaly or false alarm.</td><td>Persistent pipeline blockage and zero-row ingestion validated the dashboard freshness failure.</td></tr>
+      <tr><td>H1</td><td>confirmed</td><td>A recent code, config, or infrastructure change triggered the abnormal signal.</td><td>Commit a94f21c changed the API payload schema by renaming &#x27;total_amount&#x27; to &#x27;gross_amount&#x27;, directly causing the ingestion pipeline KeyError.</td></tr><tr><td>H2</td><td>confirmed</td><td>An upstream dependency degraded or emitted unexpected data.</td><td>The orders API emitted a payload lacking the expected &#x27;total_amount&#x27; field.</td></tr><tr><td>H3</td><td>rejected</td><td>The alert is a transient anomaly or false alarm.</td><td>Data ingestion is completely blocked and rows are 0, confirming a hard failure rather than a transient anomaly.</td></tr>
     </table>
   </details>
 
@@ -90,7 +89,7 @@ Rename total_amount to gross_amount in /v2/orders payload</td></tr>
     <summary>Incident Timeline (4)</summary>
     <table>
       <tr><th>Timestamp</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-      <tr><td>2026-12-23T04:42:00Z</td><td>orders-api-service</td><td>Commit a94f21c deployed, renaming total_amount to gross_amount.</td><td>EV-5</td></tr><tr><td>2026-12-23T05:10:08Z</td><td>ingest_orders_dag</td><td>Ingestion failed with KeyError for missing total_amount.</td><td>EV-2</td></tr><tr><td>2026-12-23T05:10:09Z</td><td>transform_revenue_sql</td><td>Skipped run due to 0 new rows in raw_orders_table.</td><td>EV-3</td></tr><tr><td>2026-12-23T08:15:00Z</td><td>exec_revenue_dashboard</td><td>Freshness check failed on fct_daily_revenue.</td><td>EV-1</td></tr>
+      <tr><td>2026-12-23T04:42:00Z</td><td>orders-api-service</td><td>Commit a94f21c renames total_amount to gross_amount in /v2/orders payload</td><td>EV-2</td></tr><tr><td>2026-12-23T05:10:08Z</td><td>ingest_orders_dag</td><td>Ingestion pipeline fails with KeyError due to missing total_amount field</td><td>EV-1</td></tr><tr><td>2026-12-23T05:10:09Z</td><td>transform_revenue_sql</td><td>Transformation skips run because raw_orders_table has 0 new rows</td><td>EV-3</td></tr><tr><td>2026-12-23T08:15:00Z</td><td>exec_revenue_dashboard</td><td>Freshness check fails, triggering P1 SLA breach alert</td><td>EV-4</td></tr>
     </table>
   </details>
 </body>

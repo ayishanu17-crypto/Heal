@@ -1,9 +1,9 @@
 {
   "incident_folder": "inc_001_schema_break",
   "detected_playbook": "generic_fallback",
-  "investigation_turns": 3,
-  "wall_clock_seconds": 35.47,
-  "tool_calls_count": 6,
+  "investigation_turns": 6,
+  "wall_clock_seconds": 24.82,
+  "tool_calls_count": 9,
   "security_flags": [],
   "tool_audit_log": [
     {
@@ -50,9 +50,33 @@
       "tool": "search_past_incidents",
       "mode": "READ_ONLY",
       "args": {
-        "keyword": "schema_break"
+        "keyword": "exec_revenue_dashboard"
       },
-      "result_preview": "{'query': 'schema_break', 'matches': []}"
+      "result_preview": "{'query': 'exec_revenue_dashboard', 'matches': []}"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "fct_daily_revenue"
+      },
+      "result_preview": "{'component': 'fct_daily_revenue', 'type': 'warehouse_table', 'upstream': ['transform_revenue_sql'], 'downstream': ['exec_revenue_dashboard']}"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "transform_revenue_sql"
+      },
+      "result_preview": "{'component': 'transform_revenue_sql', 'type': 'dbt_transformation', 'upstream': ['raw_orders_table'], 'downstream': ['fct_daily_revenue']}"
+    },
+    {
+      "tool": "get_lineage",
+      "mode": "READ_ONLY",
+      "args": {
+        "component": "raw_orders_table"
+      },
+      "result_preview": "{'component': 'raw_orders_table', 'type': 'warehouse_table', 'upstream': ['ingest_orders_dag'], 'downstream': ['transform_revenue_sql']}"
     }
   ]
 }
