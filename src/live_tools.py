@@ -2,7 +2,7 @@ import os
 import requests
 from langchain_core.tools import tool
 
-from src.security import sanitize_text
+from src.security import mask_secrets
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 VERCEL_TOKEN = os.getenv("VERCEL_TOKEN", "")
@@ -13,10 +13,10 @@ def check_live_endpoint(url: str) -> str:
     """READ-ONLY: Probe a live deployed URL and return its HTTP status and response snippet."""
     try:
         resp = requests.get(url, timeout=10)
-        body = sanitize_text(resp.text[:500])
+        body = mask_secrets(resp.text[:500])
         return f"URL: {url}\nStatus: {resp.status_code}\nSnippet: {body}"
     except Exception as e:
-        return f"URL: {url}\nProbe failed: {sanitize_text(str(e))}"
+        return f"URL: {url}\nProbe failed: {mask_secrets(str(e))}"
 
 
 @tool
@@ -30,15 +30,15 @@ def get_github_recent_commits(repo: str, limit: int = 5) -> str:
     try:
         resp = requests.get(url, headers=headers, timeout=10)
         if resp.status_code != 200:
-            return f"GitHub API error ({resp.status_code}): {sanitize_text(resp.text[:300])}"
+            return f"GitHub API error ({resp.status_code}): {mask_secrets(resp.text[:300])}"
         commits = resp.json()
         lines = [
             f"- {c['sha'][:7]} | {c['commit']['author']['date']} | {c['commit']['message'].splitlines()[0]}"
             for c in commits
         ]
-        return sanitize_text("\n".join(lines) or "No commits found.")
+        return mask_secrets("\n".join(lines) or "No commits found.")
     except Exception as e:
-        return f"GitHub fetch failed: {sanitize_text(str(e))}"
+        return f"GitHub fetch failed: {mask_secrets(str(e))}"
 
 
 @tool
@@ -52,12 +52,12 @@ def get_vercel_env_keys(project_id: str) -> str:
     try:
         resp = requests.get(url, headers=headers, timeout=10)
         if resp.status_code != 200:
-            return f"Vercel API error ({resp.status_code}): {sanitize_text(resp.text[:300])}"
+            return f"Vercel API error ({resp.status_code}): {mask_secrets(resp.text[:300])}"
         envs = resp.json().get("envs", [])
         keys = sorted({e.get("key", "") for e in envs if e.get("key")})
         return f"Configured Vercel env keys ({len(keys)}): {', '.join(keys) if keys else 'NONE (0 variables set)'}"
     except Exception as e:
-        return f"Vercel fetch failed: {sanitize_text(str(e))}"
+        return f"Vercel fetch failed: {mask_secrets(str(e))}"
 
 
 LIVE_READ_ONLY_TOOLS = [
