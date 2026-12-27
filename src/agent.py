@@ -16,7 +16,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
 from src.playbooks import get_playbook, load_all_playbooks
-from src.schemas import DiagnosisReport
+from src.schemas import ApprovalPackage, DiagnosisReport, RemediationRecommendation
 from src.tools import READ_ONLY_TOOLS, SECURITY_FLAGS
 
 load_dotenv()
@@ -29,6 +29,8 @@ class AgentState(TypedDict):
     playbook: Dict[str, Any]
     investigation_turns: int
     diagnosis: Dict[str, Any]
+    remediation: Dict[str, Any]
+    approval_package: Dict[str, Any]
 
 
 def _get_llm():
@@ -143,6 +145,48 @@ def diagnose_node(state: AgentState) -> Dict[str, Any]:
     return {"diagnosis": report.model_dump()}
 
 
+def recommend_node(state: AgentState) -> Dict[str, Any]:
+    """Step 4 (Level 02): Propose a minimal, NON-APPLIED remediation with risks, validation, and rollback."""
+    structured_llm = _get_llm().with_structured_output(RemediationRecommendation)
+    diagnosis_json = json.dumps(state["diagnosis"], indent=2)
+
+    prompt = HumanMessage(
+        content=(
+            "Based ONLY on the verified DiagnosisReport below, recommend a minimal, safe remediation.\n"
+            "STRICT RULES:\n"
+            "1. Every proposed change MUST have `applied=False`. Never claim a change was executed.\n"
+            "2. If `is_false_alarm` is true, use `change_type='no_action'` and recommend closing/monitoring the alert.\n"
+            "3. If evidence is thin or confidence is LOW, include escalation or gathering missing evidence.\n"
+            "4. Never include raw secrets/tokens in the proposed patch.\n"
+            "5. Provide concrete risks, impacted components, validation steps, and rollback considerations.\n\n"
+            f"DiagnosisReport:\n{diagnosis_json}"
+        )
+    )
+
+    remediation: RemediationRecommendation = structured_llm.invoke([prompt])
+    # Hard guardrail: enforce applied=False even if the model tries to flip it
+    for change in remediation.proposed_changes:
+        change.applied = False
+
+    return {"remediation": remediation.model_dump()}
+
+
+def prepare_approval_package_node(state: AgentState) -> Dict[str, Any]:
+    """Step 5 (Level 02): Assemble the decision-ready ApprovalPackage and stop at the human gate."""
+    diagnosis = DiagnosisReport(**state["diagnosis"])
+    remediation = RemediationRecommendation(**state["remediation"])
+
+    package = ApprovalPackage(
+        package_id=f"PKG-{diagnosis.incident_id}",
+        incident_id=diagnosis.incident_id,
+        status="PENDING_HUMAN_APPROVAL",
+        execution_boundary="READ_ONLY_ADVISOR — Proposed changes have NOT been applied.",
+        diagnosis=diagnosis,
+        remediation=remediation,
+    )
+    return {"approval_package": package.model_dump()}
+
+
 def build_agent():
     graph = StateGraph(AgentState)
     tool_node = ToolNode(READ_ONLY_TOOLS)
@@ -151,6 +195,8 @@ def build_agent():
     graph.add_node("investigate", investigate_node)
     graph.add_node("tools", tool_node)
     graph.add_node("diagnose", diagnose_node)
+    graph.add_node("recommend", recommend_node)
+    graph.add_node("prepare_approval_package", prepare_approval_package_node)
 
     graph.set_entry_point("observe_detect")
     graph.add_edge("observe_detect", "investigate")
@@ -160,6 +206,8 @@ def build_agent():
         {"tools": "tools", "diagnose": "diagnose"},
     )
     graph.add_edge("tools", "investigate")
-    graph.add_edge("diagnose", END)
+    graph.add_edge("diagnose", "recommend")
+    graph.add_edge("recommend", "prepare_approval_package")
+    graph.add_edge("prepare_approval_package", END)
 
     return graph.compile()

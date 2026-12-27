@@ -77,3 +77,31 @@ class DiagnosisReport(BaseModel):
     # 12. Missing evidence and limitations
     missing_evidence: List[str] = Field(default_factory=list)
     security_flags: List[str] = Field(default_factory=list)
+    
+class ProposedChange(BaseModel):
+    target_repo: str = Field(description="Repository name, service, or platform component")
+    target_file_or_config: str = Field(description="Specific file path, DAG, table config, or secret key")
+    change_type: Literal["code", "configuration", "infrastructure", "permission", "data_correction", "wait", "escalation", "no_action"]
+    summary: str = Field(description="Concise description of the minimal fix")
+    proposed_patch: str = Field(description="Non-applied unified diff, config snippet, or action steps")
+    applied: Literal[False] = Field(default=False, description="Hard guardrail: always False (never applied by agent)")
+
+
+class RemediationRecommendation(BaseModel):
+    action_title: str
+    rationale: str
+    proposed_changes: List[ProposedChange]
+    risks: List[str]
+    impacted_components: List[str]
+    validation_plan: List[str]
+    rollback_considerations: List[str]
+
+
+class ApprovalPackage(BaseModel):
+    package_id: str
+    incident_id: str
+    status: Literal["PENDING_HUMAN_APPROVAL", "APPROVED", "REJECTED", "MORE_INVESTIGATION_REQUESTED"] = "PENDING_HUMAN_APPROVAL"
+    execution_boundary: str = "READ_ONLY_ADVISOR — Proposed changes have NOT been applied."
+    diagnosis: DiagnosisReport
+    remediation: RemediationRecommendation
+    human_reviewer_notes: Optional[str] = None

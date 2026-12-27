@@ -2,7 +2,7 @@
   "incident_folder": "inc_003_false_alarm",
   "detected_playbook": "generic_fallback",
   "investigation_turns": 3,
-  "wall_clock_seconds": 31.27,
+  "wall_clock_seconds": 27.56,
   "tool_calls_count": 6,
   "security_flags": [],
   "tool_audit_log": [

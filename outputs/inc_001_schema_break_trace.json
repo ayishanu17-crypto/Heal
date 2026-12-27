@@ -2,7 +2,7 @@
   "incident_folder": "inc_001_schema_break",
   "detected_playbook": "generic_fallback",
   "investigation_turns": 3,
-  "wall_clock_seconds": 22.37,
+  "wall_clock_seconds": 35.47,
   "tool_calls_count": 6,
   "security_flags": [],
   "tool_audit_log": [
@@ -50,9 +50,9 @@
       "tool": "search_past_incidents",
       "mode": "READ_ONLY",
       "args": {
-        "keyword": "schema"
+        "keyword": "schema_break"
       },
-      "result_preview": "{'query': 'schema', 'matches': [{'id': 'PAST-104', 'date': '2026-11-12', 'failure_class': 'schema_contract', 'component': 'raw_orders_table', 'root_cause': 'Upstream API renamed a field without updating the ingestion schema mapping.', 'resolution': 'Updated column mapping in ingest_orders.py and add"
+      "result_preview": "{'query': 'schema_break', 'matches': []}"
     }
   ]
 }

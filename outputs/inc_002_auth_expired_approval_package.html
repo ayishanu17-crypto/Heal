@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Approval Package — PKG-INC-002</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 28px auto; padding: 0 18px; color: #111827; background: #f9fafb; line-height: 1.5; }
+    h1 { margin-bottom: 4px; }
+    .meta { color: #4b5563; font-size: 14px; margin-bottom: 18px; }
+    .badge { background: #b91c1c; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .gate { background: #eff6ff; border: 1px solid #bfdbfe; padding: 14px 16px; border-radius: 8px; margin: 16px 0; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .tag { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .alert { background: #fdf2f8; border: 1px solid #fbcfe8; padding: 10px 14px; border-radius: 8px; margin: 12px 0; }
+    .info { background: #ecfeff; border: 1px solid #a5f3fc; padding: 10px 14px; border-radius: 8px; margin: 12px 0; }
+    pre { background: #111827; color: #f3f4f6; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+    details { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+  <h1>Approval Package: PKG-INC-002 <span class="badge">P2</span></h1>
+  <div class="meta">
+    Status: <strong>PENDING_HUMAN_APPROVAL</strong> |
+    Boundary: <strong>READ_ONLY_ADVISOR — Proposed changes have NOT been applied.</strong>
+  </div>
+
+  <div class="card">
+    <p><strong>What broke (Symptom):</strong> ingest_orders_dag failed after 3 retries due to HTTP 401 errors.</p>
+    <p><strong>Why (Root Cause):</strong> The service token in the API gateway expired following recent rotation without updating the token used by the ingest_orders_dag pipeline.</p>
+    <p><strong>Failure Class:</strong> authentication_failure |
+       <strong>Confidence:</strong> HIGH (1.0)</p>
+    <p><strong>Recommended Action:</strong> Update expired service token for ingest_orders_dag</p>
+  </div>
+
+  
+  
+
+  <div class="gate">
+    <strong>Human Approval Gate:</strong> Nothing has been modified. Reviewer notes: None yet
+  </div>
+
+  <h2>Proposed Changes (Not Applied)</h2>
+  
+        <div class="card">
+          <div class="row">
+            <strong>platform-infra / secrets/orders_api_token.enc</strong>
+            <span class="tag">configuration | NOT APPLIED</span>
+          </div>
+          <p>Update the stored service token secret for orders_api used by ingest_orders_dag</p>
+          <pre><code>Update secret ORDERS_API_TOKEN in the secure vault/secrets manager to match the newly rotated active token.</code></pre>
+        </div>
+        
+        <div class="card">
+          <div class="row">
+            <strong>data-pipelines / dags/ingest_orders_dag.py</strong>
+            <span class="tag">code | NOT APPLIED</span>
+          </div>
+          <p>Ensure ingest_orders_dag references the updated secrets provider key</p>
+          <pre><code>No code changes required if secret key path remains consistent; verify environment variable mapping points to the updated secret.</code></pre>
+        </div>
+        
+
+  <div class="card">
+    <strong>Risks</strong><ul><li>Using an invalid or improperly propagated token will maintain the HTTP 401 failure state.</li><li>Downstream data latency will increase until the pipeline successfully runs and populates the raw_orders_table.</li></ul>
+    <strong>Validation Plan</strong><ul><li>Trigger a manual run of ingest_orders_dag in the orchestration tool.</li><li>Monitor logs for successful HTTP 200 responses from orders_api.</li><li>Verify that the raw_orders_table receives fresh data records.</li></ul>
+    <strong>Rollback Considerations</strong><ul><li>If the new token fails to authenticate, revert the secrets manager configuration to the previous token version (if temporarily available) while investigating token generation.</li></ul>
+  </div>
+
+  <details>
+    <summary>Retrieved Evidence (5)</summary>
+    <table>
+      <tr><th>ID</th><th>Tool</th><th>Reference</th><th>Excerpt</th></tr>
+      <tr><td>EV-1</td><td>get_alert</td><td>inc_002_auth_expired</td><td>ingest_orders_dag failed after 3 retries.</td></tr><tr><td>EV-2</td><td>read_logs</td><td>2026-12-23T09:00:02Z</td><td>HTTP 401 Unauthorized: token expired at 2026-12-23T00:00:00Z</td></tr><tr><td>EV-3</td><td>read_metrics</td><td>orders_api</td><td>http_401_count: 3, status_200_rate: 0</td></tr><tr><td>EV-4</td><td>get_recent_changes</td><td>commit b12d09e</td><td>TOKEN_EXPIRY=2026-12-23T00:00:00Z (Rotate orders_api service token in prod gateway)</td></tr><tr><td>EV-5</td><td>get_lineage</td><td>ingest_orders_dag</td><td>upstream: orders_api, downstream: raw_orders_table</td></tr>
+    </table>
+  </details>
+
+  <details>
+    <summary>Evaluated Hypotheses (3)</summary>
+    <table>
+      <tr><th>ID</th><th>Status</th><th>Description</th><th>Reasoning</th></tr>
+      <tr><td>H1</td><td>confirmed</td><td>A recent code, config, or infrastructure change triggered the abnormal signal.</td><td>Commit b12d09e rotated the token and set the expiry to 2026-12-23T00:00:00Z, which directly caused the HTTP 401 errors.</td></tr><tr><td>H2</td><td>confirmed</td><td>An upstream dependency degraded or emitted unexpected data.</td><td>The upstream orders_api rejected requests due to expired tokens.</td></tr><tr><td>H3</td><td>rejected</td><td>The alert is a transient anomaly or false alarm.</td><td>Errors are persistent with multiple 401 status failures and a 0 status_200_rate.</td></tr>
+    </table>
+  </details>
+
+  <details>
+    <summary>Incident Timeline (5)</summary>
+    <table>
+      <tr><th>Timestamp</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+      <tr><td>2026-12-22T23:55:00Z</td><td>platform-infra</td><td>Token rotation commit b12d09e set TOKEN_EXPIRY to 2026-12-23T00:00:00Z</td><td>EV-4</td></tr><tr><td>2026-12-23T00:00:00Z</td><td>orders_api</td><td>Service token expired</td><td>EV-2</td></tr><tr><td>2026-12-23T09:00:01Z</td><td>ingest_orders_dag</td><td>Attempted connection to orders_api</td><td>EV-2</td></tr><tr><td>2026-12-23T09:00:02Z</td><td>ingest_orders_dag</td><td>Received HTTP 401 Unauthorized</td><td>EV-2</td></tr><tr><td>2026-12-23T09:05:00Z</td><td>ingest_orders_dag</td><td>Dag failed after 3 retries</td><td>EV-1</td></tr>
+    </table>
+  </details>
+</body>
+</html>

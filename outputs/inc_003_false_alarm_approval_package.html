@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Approval Package — PKG-INC-003</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 28px auto; padding: 0 18px; color: #111827; background: #f9fafb; line-height: 1.5; }
+    h1 { margin-bottom: 4px; }
+    .meta { color: #4b5563; font-size: 14px; margin-bottom: 18px; }
+    .badge { background: #b45309; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .gate { background: #eff6ff; border: 1px solid #bfdbfe; padding: 14px 16px; border-radius: 8px; margin: 16px 0; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .tag { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .alert { background: #fdf2f8; border: 1px solid #fbcfe8; padding: 10px 14px; border-radius: 8px; margin: 12px 0; }
+    .info { background: #ecfeff; border: 1px solid #a5f3fc; padding: 10px 14px; border-radius: 8px; margin: 12px 0; }
+    pre { background: #111827; color: #f3f4f6; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+    details { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+  <h1>Approval Package: PKG-INC-003 <span class="badge">FALSE ALARM</span></h1>
+  <div class="meta">
+    Status: <strong>PENDING_HUMAN_APPROVAL</strong> |
+    Boundary: <strong>READ_ONLY_ADVISOR — Proposed changes have NOT been applied.</strong>
+  </div>
+
+  <div class="card">
+    <p><strong>What broke (Symptom):</strong> Query latency exceeded 5s threshold for 1 check (6.1s recorded).</p>
+    <p><strong>Why (Root Cause):</strong> Transient resource contention or temporary infrastructure jitter causing a single delayed execution.</p>
+    <p><strong>Failure Class:</strong> Transient Anomaly |
+       <strong>Confidence:</strong> HIGH (0.95)</p>
+    <p><strong>Recommended Action:</strong> Close False Alarm Alert for Transient Query Latency Spike</p>
+  </div>
+
+  
+  
+
+  <div class="gate">
+    <strong>Human Approval Gate:</strong> Nothing has been modified. Reviewer notes: None yet
+  </div>
+
+  <h2>Proposed Changes (Not Applied)</h2>
+  
+        <div class="card">
+          <div class="row">
+            <strong>monitoring-alerts / transform_revenue_sql_latency_alert</strong>
+            <span class="tag">no_action | NOT APPLIED</span>
+          </div>
+          <p>Close the transient alert and continue standard monitoring.</p>
+          <pre><code>No configuration or code changes needed. Acknowledge and resolve the alert in the monitoring dashboard.</code></pre>
+        </div>
+        
+
+  <div class="card">
+    <strong>Risks</strong><ul><li>Potential recurrence of transient infrastructure jitter without underlying cause resolution.</li><li>Alert fatigue if single-check thresholds are too sensitive.</li></ul>
+    <strong>Validation Plan</strong><ul><li>Verify that average latency remains within acceptable thresholds over the next 24 hours.</li><li>Confirm dashboard freshness remains OK.</li></ul>
+    <strong>Rollback Considerations</strong><ul><li>No rollback applicable as no changes are being applied.</li></ul>
+  </div>
+
+  <details>
+    <summary>Retrieved Evidence (5)</summary>
+    <table>
+      <tr><th>ID</th><th>Tool</th><th>Reference</th><th>Excerpt</th></tr>
+      <tr><td>EV-1</td><td>read_logs</td><td>2026-12-23T10:18:00Z</td><td>Query took 6.1s (threshold 5.0s)</td></tr><tr><td>EV-2</td><td>read_logs</td><td>2026-12-23T10:21:00Z</td><td>Query completed in 1.2s; row count normal</td></tr><tr><td>EV-3</td><td>read_metrics</td><td>transform_revenue_sql metrics</td><td>avg_latency_last_5_runs_s: 1.3, error_rate: 0</td></tr><tr><td>EV-4</td><td>read_metrics</td><td>exec_revenue_dashboard freshness</td><td>freshness_status: OK</td></tr><tr><td>EV-5</td><td>get_recent_changes</td><td>git commits / config</td><td>[]</td></tr>
+    </table>
+  </details>
+
+  <details>
+    <summary>Evaluated Hypotheses (3)</summary>
+    <table>
+      <tr><th>ID</th><th>Status</th><th>Description</th><th>Reasoning</th></tr>
+      <tr><td>H1</td><td>rejected</td><td>A recent code, config, or infrastructure change triggered the abnormal signal.</td><td>No recent changes were deployed prior to or during the alert window.</td></tr><tr><td>H2</td><td>rejected</td><td>An upstream dependency degraded or emitted unexpected data.</td><td>Subsequent runs recovered immediately without upstream modifications, indicating no sustained upstream degradation.</td></tr><tr><td>H3</td><td>confirmed</td><td>The alert is a transient anomaly or false alarm.</td><td>A single isolated latency spike that self-recovered within minutes with normal overall metrics confirms a transient anomaly.</td></tr>
+    </table>
+  </details>
+
+  <details>
+    <summary>Incident Timeline (3)</summary>
+    <table>
+      <tr><th>Timestamp</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+      <tr><td>2026-12-23T10:18:00Z</td><td>transform_revenue_sql</td><td>Query latency spiked to 6.1s exceeding the 5.0s threshold.</td><td>EV-1</td></tr><tr><td>2026-12-23T10:20:00Z</td><td>transform_revenue_sql</td><td>Monitoring alert fired for query latency threshold breach.</td><td>EV-1</td></tr><tr><td>2026-12-23T10:21:00Z</td><td>transform_revenue_sql</td><td>Subsequent query completed normally in 1.2s.</td><td>EV-2</td></tr>
+    </table>
+  </details>
+</body>
+</html>

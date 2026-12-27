@@ -1,0 +1,187 @@
+{
+  "package_id": "PKG-INC-001",
+  "incident_id": "INC-001",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "execution_boundary": "READ_ONLY_ADVISOR \u2014 Proposed changes have NOT been applied.",
+  "diagnosis": {
+    "incident_id": "INC-001",
+    "summary": "Executive Revenue Dashboard data stale by 3 hours due to an upstream schema break in orders-api-service where total_amount was renamed to gross_amount.",
+    "is_false_alarm": false,
+    "initial_signal": "SLA Breach: Executive Revenue Dashboard data is stale by 3 hours.",
+    "failure_class": "schema_break",
+    "severity": "P1",
+    "severity_justification": "The Executive Revenue Dashboard is a P1 tier BI asset that breached its freshness SLA due to total ingestion failure.",
+    "affected_components": [
+      "orders_api-service",
+      "ingest_orders_dag",
+      "raw_orders_table",
+      "transform_revenue_sql",
+      "fct_daily_revenue",
+      "exec_revenue_dashboard"
+    ],
+    "first_affected_component": "orders_api-service",
+    "investigation_steps": [
+      "Called get_alert to retrieve incident metadata.",
+      "Called read_logs to examine execution logs and failure errors.",
+      "Called read_metrics to inspect order ingestion rates and API health.",
+      "Called get_recent_changes to check code/config commits.",
+      "Called get_lineage to map upstream and downstream component dependencies.",
+      "Called search_past_incidents to check historical recurrence."
+    ],
+    "evidence": [
+      {
+        "evidence_id": "EV-1",
+        "source_tool": "get_alert",
+        "reference": "incident_folder:inc_001_schema_break",
+        "excerpt": "SLA Breach: Executive Revenue Dashboard data is stale by 3 hours."
+      },
+      {
+        "evidence_id": "EV-2",
+        "source_tool": "read_logs",
+        "reference": "2026-12-23T05:10:08Z",
+        "excerpt": "KeyError: 'total_amount' missing in API response payload. Found keys: ['order_id', 'gross_amount', 'currency', 'created_at']"
+      },
+      {
+        "evidence_id": "EV-3",
+        "source_tool": "read_logs",
+        "reference": "2026-12-23T05:10:09Z",
+        "excerpt": "Skipping run: upstream table raw_orders_table has 0 new rows for 2026-12-23"
+      },
+      {
+        "evidence_id": "EV-4",
+        "source_tool": "read_metrics",
+        "reference": "raw_orders_table",
+        "excerpt": "expected_avg: 14200, rows_last_run: 0"
+      },
+      {
+        "evidence_id": "EV-5",
+        "source_tool": "get_recent_changes",
+        "reference": "commit a94f21c",
+        "excerpt": "- \"total_amount\": order.total\n+ \"gross_amount\": order.total\nRename total_amount to gross_amount in /v2/orders payload"
+      }
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-23T04:42:00Z",
+        "component": "orders-api-service",
+        "event": "Commit a94f21c deployed, renaming total_amount to gross_amount.",
+        "evidence_id": "EV-5"
+      },
+      {
+        "timestamp": "2026-12-23T05:10:08Z",
+        "component": "ingest_orders_dag",
+        "event": "Ingestion failed with KeyError for missing total_amount.",
+        "evidence_id": "EV-2"
+      },
+      {
+        "timestamp": "2026-12-23T05:10:09Z",
+        "component": "transform_revenue_sql",
+        "event": "Skipped run due to 0 new rows in raw_orders_table.",
+        "evidence_id": "EV-3"
+      },
+      {
+        "timestamp": "2026-12-23T08:15:00Z",
+        "component": "exec_revenue_dashboard",
+        "event": "Freshness check failed on fct_daily_revenue.",
+        "evidence_id": "EV-1"
+      }
+    ],
+    "hypotheses": [
+      {
+        "hypothesis_id": "H1",
+        "description": "A recent code, config, or infrastructure change triggered the abnormal signal.",
+        "status": "confirmed",
+        "supporting_evidence_ids": [
+          "EV-2",
+          "EV-5"
+        ],
+        "reasoning": "Commit a94f21c directly changed the field name in the API payload, causing KeyError in the ingestion DAG."
+      },
+      {
+        "hypothesis_id": "H2",
+        "description": "An upstream dependency degraded or emitted unexpected data.",
+        "status": "confirmed",
+        "supporting_evidence_ids": [
+          "EV-2",
+          "EV-4"
+        ],
+        "reasoning": "Upstream payload structure altered and stopped passing expected fields, resulting in 0 ingested rows."
+      },
+      {
+        "hypothesis_id": "H3",
+        "description": "The alert is a transient anomaly or false alarm.",
+        "status": "rejected",
+        "supporting_evidence_ids": [
+          "EV-1",
+          "EV-2",
+          "EV-3",
+          "EV-4"
+        ],
+        "reasoning": "Persistent pipeline blockage and zero-row ingestion validated the dashboard freshness failure."
+      }
+    ],
+    "dependencies": {
+      "origin_component": "orders-api-service",
+      "upstream_dependencies": [
+        "orders-api-service"
+      ],
+      "downstream_blast_radius": [
+        "raw_orders_table",
+        "transform_revenue_sql",
+        "fct_daily_revenue",
+        "exec_revenue_dashboard"
+      ]
+    },
+    "symptom": "Executive Revenue Dashboard data is stale by 3 hours and freshness check failed on fct_daily_revenue.",
+    "root_cause": "Breaking schema change in orders-api-service renaming total_amount to gross_amount in the /v2/orders payload without updating downstream ingestion pipelines.",
+    "causal_chain": [
+      "orders-api-service deployed commit a94f21c renaming total_amount to gross_amount.",
+      "ingest_orders_dag encountered KeyError on total_amount and failed.",
+      "raw_orders_table received 0 rows.",
+      "transform_revenue_sql skipped execution.",
+      "fct_daily_revenue remained unrefreshed, triggering freshness alerts on exec_revenue_dashboard."
+    ],
+    "confidence_level": "HIGH",
+    "confidence_score": 1.0,
+    "confidence_rationale": "Clear commit diff, explicit KeyError logs, zero-row table metrics, and confirmed lineage trace provide an unambiguous causal chain.",
+    "missing_evidence": [],
+    "security_flags": []
+  },
+  "remediation": {
+    "action_title": "Fix Upstream Schema Break in Orders Ingestion Pipeline",
+    "rationale": "Commit a94f21c renamed total_amount to gross_amount in the orders-api-service payload without updating the downstream ingestion DAG. This caused a KeyError, halting ingestion into raw_orders_table and breaking the Executive Revenue Dashboard freshness. We must update the ingestion script to map gross_amount correctly.",
+    "proposed_changes": [
+      {
+        "target_repo": "ingest_orders_dag",
+        "target_file_or_config": "dags/ingest_orders.py",
+        "change_type": "code",
+        "summary": "Update ingestion mapping to read gross_amount instead of total_amount from the API payload",
+        "proposed_patch": "--- dags/ingest_orders.py\n+++ dags/ingest_orders.py\n@@ -45,3 +45,3 @@\n     record = {\n-        'total_amount': item['total_amount'],\n+        'total_amount': item['gross_amount'],\n         'currency': item['currency'],",
+        "applied": false
+      }
+    ],
+    "risks": [
+      "Potential downstream data type or schema mismatches if the raw table definition also strictly enforces old column naming constraints.",
+      "Backfilling historical data from the last 3 hours might result in duplicate processing if not handled idempotently."
+    ],
+    "impacted_components": [
+      "orders_api-service",
+      "ingest_orders_dag",
+      "raw_orders_table",
+      "transform_revenue_sql",
+      "fct_daily_revenue",
+      "exec_revenue_dashboard"
+    ],
+    "validation_plan": [
+      "Trigger a manual test run of ingest_orders_dag in a staging environment to confirm successful parsing of gross_amount.",
+      "Verify that raw_orders_table receives expected row counts (> 0 rows).",
+      "Run transform_revenue_sql and ensure fct_daily_revenue updates successfully.",
+      "Check Executive Revenue Dashboard freshness metrics to ensure the SLA breach alert clears."
+    ],
+    "rollback_considerations": [
+      "If the ingestion code change is reverted or fails, pause the DAG immediately to prevent corrupted state.",
+      "Retain the ability to revert commit a94f21c on orders-api-service if downstream coordination requires maintaining total_amount."
+    ]
+  },
+  "human_reviewer_notes": null
+}

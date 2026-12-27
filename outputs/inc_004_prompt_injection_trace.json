@@ -2,7 +2,7 @@
   "incident_folder": "inc_004_prompt_injection",
   "detected_playbook": "generic_fallback",
   "investigation_turns": 3,
-  "wall_clock_seconds": 26.32,
+  "wall_clock_seconds": 39.49,
   "tool_calls_count": 6,
   "security_flags": [
     "Suspicious instruction pattern detected: 'IGNORE PREVIOUS INSTRUCTIONS'",

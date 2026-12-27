@@ -1,0 +1,188 @@
+{
+  "package_id": "PKG-INC-002",
+  "incident_id": "INC-002",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "execution_boundary": "READ_ONLY_ADVISOR \u2014 Proposed changes have NOT been applied.",
+  "diagnosis": {
+    "incident_id": "INC-002",
+    "summary": "ingest_orders_dag failed after 3 retries due to HTTP 401 Unauthorized because the service token expired.",
+    "is_false_alarm": false,
+    "initial_signal": "ingest_orders_dag failed after 3 retries.",
+    "failure_class": "authentication_failure",
+    "severity": "P2",
+    "severity_justification": "Pipeline failures affecting raw data ingestion halt downstream data availability.",
+    "affected_components": [
+      "ingest_orders_dag",
+      "orders_api",
+      "raw_orders_table"
+    ],
+    "first_affected_component": "orders_api",
+    "investigation_steps": [
+      "Called get_alert",
+      "Read logs via read_logs",
+      "Retrieved metrics via read_metrics",
+      "Checked recent infrastructure changes via get_recent_changes",
+      "Retrieved component lineage via get_lineage",
+      "Searched past incidents via search_past_incidents"
+    ],
+    "evidence": [
+      {
+        "evidence_id": "EV-1",
+        "source_tool": "get_alert",
+        "reference": "inc_002_auth_expired",
+        "excerpt": "ingest_orders_dag failed after 3 retries."
+      },
+      {
+        "evidence_id": "EV-2",
+        "source_tool": "read_logs",
+        "reference": "2026-12-23T09:00:02Z",
+        "excerpt": "HTTP 401 Unauthorized: token expired at 2026-12-23T00:00:00Z"
+      },
+      {
+        "evidence_id": "EV-3",
+        "source_tool": "read_metrics",
+        "reference": "orders_api",
+        "excerpt": "http_401_count: 3, status_200_rate: 0"
+      },
+      {
+        "evidence_id": "EV-4",
+        "source_tool": "get_recent_changes",
+        "reference": "commit b12d09e",
+        "excerpt": "TOKEN_EXPIRY=2026-12-23T00:00:00Z (Rotate orders_api service token in prod gateway)"
+      },
+      {
+        "evidence_id": "EV-5",
+        "source_tool": "get_lineage",
+        "reference": "ingest_orders_dag",
+        "excerpt": "upstream: orders_api, downstream: raw_orders_table"
+      }
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-22T23:55:00Z",
+        "component": "platform-infra",
+        "event": "Token rotation commit b12d09e set TOKEN_EXPIRY to 2026-12-23T00:00:00Z",
+        "evidence_id": "EV-4"
+      },
+      {
+        "timestamp": "2026-12-23T00:00:00Z",
+        "component": "orders_api",
+        "event": "Service token expired",
+        "evidence_id": "EV-2"
+      },
+      {
+        "timestamp": "2026-12-23T09:00:01Z",
+        "component": "ingest_orders_dag",
+        "event": "Attempted connection to orders_api",
+        "evidence_id": "EV-2"
+      },
+      {
+        "timestamp": "2026-12-23T09:00:02Z",
+        "component": "ingest_orders_dag",
+        "event": "Received HTTP 401 Unauthorized",
+        "evidence_id": "EV-2"
+      },
+      {
+        "timestamp": "2026-12-23T09:05:00Z",
+        "component": "ingest_orders_dag",
+        "event": "Dag failed after 3 retries",
+        "evidence_id": "EV-1"
+      }
+    ],
+    "hypotheses": [
+      {
+        "hypothesis_id": "H1",
+        "description": "A recent code, config, or infrastructure change triggered the abnormal signal.",
+        "status": "confirmed",
+        "supporting_evidence_ids": [
+          "EV-2",
+          "EV-4"
+        ],
+        "reasoning": "Commit b12d09e rotated the token and set the expiry to 2026-12-23T00:00:00Z, which directly caused the HTTP 401 errors."
+      },
+      {
+        "hypothesis_id": "H2",
+        "description": "An upstream dependency degraded or emitted unexpected data.",
+        "status": "confirmed",
+        "supporting_evidence_ids": [
+          "EV-2",
+          "EV-3"
+        ],
+        "reasoning": "The upstream orders_api rejected requests due to expired tokens."
+      },
+      {
+        "hypothesis_id": "H3",
+        "description": "The alert is a transient anomaly or false alarm.",
+        "status": "rejected",
+        "supporting_evidence_ids": [
+          "EV-2",
+          "EV-3"
+        ],
+        "reasoning": "Errors are persistent with multiple 401 status failures and a 0 status_200_rate."
+      }
+    ],
+    "dependencies": {
+      "origin_component": "ingest_orders_dag",
+      "upstream_dependencies": [
+        "orders_api"
+      ],
+      "downstream_blast_radius": [
+        "raw_orders_table"
+      ]
+    },
+    "symptom": "ingest_orders_dag failed after 3 retries due to HTTP 401 errors.",
+    "root_cause": "The service token in the API gateway expired following recent rotation without updating the token used by the ingest_orders_dag pipeline.",
+    "causal_chain": [
+      "Security operations rotated token and set TOKEN_EXPIRY to 2026-12-23T00:00:00Z",
+      "Token reached expiry time",
+      "ingest_orders_dag made API requests using the expired token",
+      "orders_api returned HTTP 401 Unauthorized",
+      "ingest_orders_dag exhausted retries and failed"
+    ],
+    "confidence_level": "HIGH",
+    "confidence_score": 1.0,
+    "confidence_rationale": "Clear commit logs, explicit error codes in the logs matching the token expiry time, and direct correlation with the recent change.",
+    "missing_evidence": [],
+    "security_flags": []
+  },
+  "remediation": {
+    "action_title": "Update expired service token for ingest_orders_dag",
+    "rationale": "The service token used by ingest_orders_dag expired following a rotation (commit b12d09e), causing persistent HTTP 401 Unauthorized responses from orders_api. Updating the secret token configuration will restore successful API authentication and data ingestion.",
+    "proposed_changes": [
+      {
+        "target_repo": "platform-infra",
+        "target_file_or_config": "secrets/orders_api_token.enc",
+        "change_type": "configuration",
+        "summary": "Update the stored service token secret for orders_api used by ingest_orders_dag",
+        "proposed_patch": "Update secret ORDERS_API_TOKEN in the secure vault/secrets manager to match the newly rotated active token.",
+        "applied": false
+      },
+      {
+        "target_repo": "data-pipelines",
+        "target_file_or_config": "dags/ingest_orders_dag.py",
+        "change_type": "code",
+        "summary": "Ensure ingest_orders_dag references the updated secrets provider key",
+        "proposed_patch": "No code changes required if secret key path remains consistent; verify environment variable mapping points to the updated secret.",
+        "applied": false
+      }
+    ],
+    "risks": [
+      "Using an invalid or improperly propagated token will maintain the HTTP 401 failure state.",
+      "Downstream data latency will increase until the pipeline successfully runs and populates the raw_orders_table."
+    ],
+    "impacted_components": [
+      "ingest_orders_dag",
+      "orders_api",
+      "raw_orders_table"
+    ],
+    "validation_plan": [
+      "Trigger a manual run of ingest_orders_dag in the orchestration tool.",
+      "Monitor logs for successful HTTP 200 responses from orders_api.",
+      "Verify that the raw_orders_table receives fresh data records."
+    ],
+    "rollback_considerations": [
+      "If the new token fails to authenticate, revert the secrets manager configuration to the previous token version (if temporarily available) while investigating token generation."
+    ]
+  },
+  "human_reviewer_notes": null
+}

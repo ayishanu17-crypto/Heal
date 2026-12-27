@@ -2,7 +2,7 @@
   "incident_folder": "inc_002_auth_expired",
   "detected_playbook": "generic_fallback",
   "investigation_turns": 3,
-  "wall_clock_seconds": 28.64,
+  "wall_clock_seconds": 33.2,
   "tool_calls_count": 6,
   "security_flags": [],
   "tool_audit_log": [
@@ -39,20 +39,20 @@
       "result_preview": "[{'commit': 'b12d09e', 'ts': '2026-12-22T23:55:00Z', 'repo': 'platform-infra', 'author': 'sec-ops', 'message': 'Rotate orders_api service token in prod gateway', 'diff': 'TOKEN_EXPIRY=2026-12-23T00:00:00Z'}]"
     },
     {
-      "tool": "search_past_incidents",
-      "mode": "READ_ONLY",
-      "args": {
-        "keyword": "auth_expired"
-      },
-      "result_preview": "{'query': 'auth_expired', 'matches': []}"
-    },
-    {
       "tool": "get_lineage",
       "mode": "READ_ONLY",
       "args": {
         "component": "ingest_orders_dag"
       },
       "result_preview": "{'component': 'ingest_orders_dag', 'type': 'airflow_pipeline', 'upstream': ['orders_api'], 'downstream': ['raw_orders_table']}"
+    },
+    {
+      "tool": "search_past_incidents",
+      "mode": "READ_ONLY",
+      "args": {
+        "keyword": "auth_expired"
+      },
+      "result_preview": "{'query': 'auth_expired', 'matches': []}"
     }
   ]
 }
